@@ -1,0 +1,1225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PlantAI — Plant Disease Intelligence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;0,9..144,700;0,9..144,900;1,9..144,400;1,9..144,700&family=Syne:wght@400;500;600;700;800&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --night:#060a06;
+  --forest:#0a110a;
+  --grove:#0f1a0f;
+  --canopy:#162116;
+  --moss:#1e2e1e;
+  --bark:#2a3d2a;
+  --fern:#3a5a3a;
+  --sage:#5a7a58;
+  --mist:#7a9878;
+  --dew:#a4c4a0;
+  --pale:#cce4c8;
+  --white:#eef6ec;
+  --jade:#00e87a;
+  --jade2:#00c464;
+  --lime:#b8ff6e;
+  --amber:#ffaa00;
+  --coral:#ff6b4a;
+  --rose:#ff3d6e;
+  --sky:#4ad4ff;
+  --violet:#b36bff;
+  --f-display:'Fraunces',Georgia,serif;
+  --f-body:'Syne',system-ui,sans-serif;
+  --f-mono:'Fira Code',monospace;
+  --r:8px;
+}
+html{scroll-behavior:smooth}
+body{font-family:var(--f-body);background:var(--night);color:var(--dew);min-height:100vh;overflow-x:hidden}
+
+/* Grain overlay */
+body::after{
+  content:'';position:fixed;inset:0;z-index:1000;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  opacity:.4;
+}
+
+/* Background mesh */
+body::before{
+  content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(ellipse 70% 50% at 15% 20%,rgba(0,232,122,.06),transparent),
+    radial-gradient(ellipse 50% 60% at 85% 70%,rgba(184,255,110,.04),transparent),
+    radial-gradient(ellipse 40% 40% at 50% 50%,rgba(0,196,100,.02),transparent);
+}
+
+/* ── NAV ── */
+nav{
+  position:fixed;top:0;inset-inline:0;z-index:900;height:62px;
+  padding:0 48px;display:flex;align-items:center;justify-content:space-between;
+  background:rgba(6,10,6,.85);backdrop-filter:blur(24px);
+  border-bottom:1px solid rgba(0,232,122,.1);
+}
+.n-logo{display:flex;align-items:center;gap:12px;text-decoration:none}
+.n-mark{
+  width:36px;height:36px;border-radius:9px;
+  background:linear-gradient(135deg,var(--jade2),var(--lime));
+  display:flex;align-items:center;justify-content:center;font-size:1.1rem;
+}
+.n-name{
+  font-family:var(--f-display);font-size:1.25rem;font-weight:700;
+  color:var(--white);letter-spacing:-.2px;
+}
+.n-name span{color:var(--jade)}
+.n-links{display:flex;gap:32px;list-style:none}
+.n-links a{
+  font-size:.72rem;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;
+  color:var(--sage);text-decoration:none;transition:color .15s;
+}
+.n-links a:hover{color:var(--jade)}
+.n-pill{
+  display:flex;align-items:center;gap:7px;
+  font-family:var(--f-mono);font-size:.6rem;font-weight:600;
+  color:var(--jade);letter-spacing:.5px;
+  background:rgba(0,232,122,.07);border:1px solid rgba(0,232,122,.18);
+  padding:6px 14px;border-radius:100px;
+}
+.pulse{width:5px;height:5px;background:var(--jade);border-radius:50%;animation:blink 2s infinite}
+@keyframes blink{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.3;transform:scale(1.5)}}
+
+/* ── HERO ── */
+.hero{
+  min-height:100vh;padding:100px 80px 80px;
+  display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:80px;
+  max-width:1360px;margin:0 auto;position:relative;z-index:1;
+}
+.h-eyebrow{
+  font-family:var(--f-mono);font-size:.6rem;font-weight:600;
+  letter-spacing:2.5px;text-transform:uppercase;color:var(--jade);
+  display:inline-flex;align-items:center;gap:10px;margin-bottom:20px;
+  opacity:0;animation:fadeUp .6s .1s forwards;
+}
+.h-eyebrow::before{content:'';width:28px;height:1px;background:var(--jade)}
+h1{
+  font-family:var(--f-display);
+  font-size:clamp(2.6rem,4.5vw,4.4rem);
+  line-height:1.02;font-weight:900;
+  color:var(--white);letter-spacing:-1px;margin-bottom:18px;
+  opacity:0;animation:fadeUp .7s .25s forwards;
+}
+h1 em{font-style:italic;color:var(--jade);font-weight:400}
+.h-sub{
+  font-size:.95rem;font-weight:400;line-height:1.9;color:var(--mist);
+  max-width:500px;margin-bottom:36px;
+  opacity:0;animation:fadeUp .7s .4s forwards;
+}
+.h-cta{
+  display:flex;gap:12px;flex-wrap:wrap;
+  opacity:0;animation:fadeUp .7s .55s forwards;
+}
+.btn-p{
+  font-size:.82rem;font-weight:700;padding:13px 26px;
+  background:linear-gradient(135deg,var(--jade2),var(--jade));
+  color:var(--night);border:none;border-radius:var(--r);cursor:pointer;
+  transition:all .2s;display:inline-flex;align-items:center;gap:7px;
+  text-decoration:none;letter-spacing:.2px;
+  box-shadow:0 4px 20px rgba(0,232,122,.2);
+}
+.btn-p:hover{transform:translateY(-2px);box-shadow:0 8px 32px rgba(0,232,122,.35)}
+.btn-s{
+  font-size:.82rem;font-weight:600;padding:12px 22px;
+  background:transparent;color:var(--dew);
+  border:1px solid var(--bark);border-radius:var(--r);cursor:pointer;
+  transition:all .2s;display:inline-flex;align-items:center;gap:7px;text-decoration:none;
+}
+.btn-s:hover{border-color:var(--jade);color:var(--jade);transform:translateY(-2px)}
+
+.h-stats{
+  display:flex;margin-top:52px;
+  border:1px solid var(--bark);border-radius:10px;overflow:hidden;
+  background:rgba(15,26,15,.7);backdrop-filter:blur(12px);
+  opacity:0;animation:fadeUp .7s .7s forwards;
+}
+.hs{flex:1;padding:20px 24px;border-right:1px solid var(--bark);text-align:center}
+.hs:last-child{border:none}
+.hs-v{font-family:var(--f-display);font-size:1.9rem;font-weight:700;color:var(--white);line-height:1}
+.hs-v span{color:var(--jade)}
+.hs-k{font-size:.62rem;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:var(--sage);margin-top:4px}
+
+/* Hero right — disease showcase */
+.hero-showcase{
+  background:var(--forest);border:1px solid var(--bark);border-radius:14px;
+  padding:28px;display:flex;flex-direction:column;gap:14px;
+  box-shadow:0 20px 60px rgba(0,0,0,.4);
+  opacity:0;animation:fadeUp .8s .5s forwards;
+}
+.hs-header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding-bottom:14px;border-bottom:1px solid var(--bark);
+}
+.hs-title{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--sage)}
+.hs-badge{
+  font-family:var(--f-mono);font-size:.58rem;font-weight:600;
+  color:var(--jade);background:rgba(0,232,122,.08);border:1px solid rgba(0,232,122,.2);
+  padding:3px 10px;border-radius:100px;
+}
+.disease-row{
+  display:flex;align-items:center;gap:12px;padding:10px 12px;
+  background:var(--grove);border:1px solid var(--bark);border-radius:var(--r);
+  transition:all .2s;cursor:default;
+}
+.disease-row:hover{border-color:var(--fern);background:var(--canopy)}
+.dr-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.dr-plant{font-size:.72rem;font-weight:600;color:var(--dew);flex:1}
+.dr-disease{font-size:.68rem;color:var(--sage)}
+.dr-badge{
+  font-family:var(--f-mono);font-size:.56rem;font-weight:600;
+  padding:2px 8px;border-radius:100px;background:rgba(255,255,255,.06);
+  color:var(--mist);letter-spacing:.5px;
+}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+
+/* ── LAYOUT ── */
+.wrap{max-width:1280px;margin:0 auto;padding:80px 48px;position:relative;z-index:1}
+.divider{height:1px;background:rgba(0,232,122,.08)}
+.eyebrow{
+  font-family:var(--f-mono);font-size:.58rem;font-weight:600;
+  letter-spacing:2.5px;text-transform:uppercase;color:var(--jade);
+  display:inline-flex;align-items:center;gap:8px;margin-bottom:10px;
+}
+.eyebrow::before{content:'';width:18px;height:1px;background:var(--jade)}
+h2{
+  font-family:var(--f-display);font-size:clamp(1.8rem,2.8vw,3rem);
+  font-weight:700;color:var(--white);letter-spacing:-.4px;line-height:1.1;margin-bottom:10px;
+}
+.sec-sub{font-size:.88rem;font-weight:400;line-height:1.9;color:var(--mist);max-width:560px}
+.rev{opacity:0;transform:translateY(18px);transition:opacity .6s,transform .6s}
+.rev.in{opacity:1;transform:none}
+
+/* ── TOOL ── */
+.tool-layout{display:grid;grid-template-columns:1fr 1.5fr;gap:24px;align-items:start}
+
+.left-col{display:flex;flex-direction:column;gap:14px}
+
+/* API config */
+.config-card{
+  background:var(--forest);border:1px solid var(--bark);border-radius:10px;padding:16px;
+}
+.config-label{
+  font-family:var(--f-mono);font-size:.58rem;font-weight:600;
+  letter-spacing:1.5px;text-transform:uppercase;color:var(--sage);
+  display:block;margin-bottom:8px;
+}
+.config-row{display:flex;gap:8px}
+.api-inp{
+  flex:1;font-family:var(--f-mono);font-size:.72rem;
+  background:var(--grove);border:1px solid var(--bark);border-radius:var(--r);
+  color:var(--dew);padding:8px 12px;outline:none;transition:border-color .2s;
+}
+.api-inp:focus{border-color:var(--jade)}
+.api-btn{
+  font-size:.7rem;font-weight:700;padding:8px 14px;
+  background:var(--jade2);color:var(--night);border:none;border-radius:var(--r);
+  cursor:pointer;transition:background .15s;letter-spacing:.2px;
+}
+.api-btn:hover{background:var(--jade)}
+.api-ok{font-family:var(--f-mono);font-size:.58rem;color:var(--jade);margin-top:6px;display:none}
+
+/* Drop zone */
+.drop-zone{
+  background:var(--forest);border:2px dashed var(--bark);border-radius:10px;
+  padding:40px 20px;text-align:center;cursor:pointer;
+  transition:all .2s;position:relative;
+}
+.drop-zone:hover,.drop-zone.drag{border-color:var(--jade);background:rgba(0,232,122,.04)}
+.dz-icon{font-size:2.6rem;display:block;margin-bottom:12px}
+.dz-text{font-size:.85rem;font-weight:600;color:var(--pale);margin-bottom:4px}
+.dz-sub{font-size:.72rem;color:var(--sage)}
+
+/* Preview */
+.prev-wrap{
+  display:none;background:var(--night);border-radius:10px;
+  overflow:hidden;position:relative;
+  border:1px solid var(--bark);
+}
+.prev-wrap img{width:100%;display:block;max-height:280px;object-fit:contain}
+.prev-rm{
+  position:absolute;top:10px;right:10px;width:28px;height:28px;
+  border-radius:50%;background:rgba(238,246,236,.9);border:none;
+  cursor:pointer;font-size:.9rem;display:flex;align-items:center;justify-content:center;
+  transition:background .15s;
+}
+.prev-rm:hover{background:var(--white)}
+
+/* Run button */
+.run-btn{
+  width:100%;padding:14px;font-size:.85rem;font-weight:700;
+  background:linear-gradient(135deg,var(--jade2),var(--jade));
+  color:var(--night);border:none;border-radius:var(--r);cursor:pointer;
+  transition:all .2s;display:flex;align-items:center;justify-content:center;gap:8px;
+  letter-spacing:.3px;box-shadow:0 4px 16px rgba(0,232,122,.15);
+}
+.run-btn:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 8px 28px rgba(0,232,122,.28)}
+.run-btn:disabled{opacity:.35;cursor:not-allowed}
+
+.err-box{
+  border-radius:var(--r);padding:12px 14px;font-size:.78rem;
+  line-height:1.6;display:none;
+  background:rgba(255,61,110,.07);border:1px solid rgba(255,61,110,.2);color:var(--rose);
+}
+
+/* ── RESULT PANEL ── */
+.result-panel{
+  background:var(--forest);border:1px solid var(--bark);border-radius:12px;
+  overflow:hidden;min-height:500px;
+}
+
+/* Empty */
+.r-empty{
+  padding:80px 24px;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;
+}
+.r-empty-icon{
+  width:72px;height:72px;border-radius:50%;background:var(--grove);
+  display:flex;align-items:center;justify-content:center;font-size:2rem;
+}
+.r-empty-t{font-size:.85rem;color:var(--sage)}
+
+/* Spinner */
+.spin-wrap{
+  padding:60px 24px;display:none;flex-direction:column;align-items:center;gap:18px;
+}
+.spin-ring{
+  width:52px;height:52px;
+  border:3px solid var(--bark);border-top-color:var(--jade);
+  border-radius:50%;animation:spin 1s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin-lbl{font-family:var(--f-mono);font-size:.62rem;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--sage)}
+.spin-steps{display:flex;flex-direction:column;gap:8px;width:100%;max-width:300px}
+.ss{display:flex;align-items:center;gap:10px;font-family:var(--f-mono);font-size:.6rem;color:var(--fern)}
+.ss-d{width:6px;height:6px;border-radius:50%;background:var(--bark);flex-shrink:0;transition:background .3s}
+.ss.active .ss-d{background:var(--jade);box-shadow:0 0 8px var(--jade)}
+.ss.active{color:var(--dew);font-weight:600}
+.ss.done .ss-d{background:var(--jade2)}
+
+/* Result content */
+.rc{display:none;flex-direction:column}
+
+/* Result header */
+.rc-head{
+  padding:20px 22px 18px;
+  border-bottom:1px solid var(--bark);
+  background:linear-gradient(135deg,var(--grove),var(--forest));
+}
+.rc-head-main{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
+.rch-left{display:flex;align-items:center;gap:14px}
+.rch-icon{font-size:2rem;line-height:1}
+.rch-plant{font-family:var(--f-mono);font-size:.6rem;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--sage);margin-bottom:3px}
+.rch-disease{font-family:var(--f-display);font-size:1.5rem;font-weight:700;color:var(--white);line-height:1;margin-bottom:4px}
+.rch-pathogen{font-size:.7rem;color:var(--mist);font-style:italic}
+.rch-right{text-align:right;flex-shrink:0}
+.rch-conf-val{font-family:var(--f-display);font-size:2rem;font-weight:700;line-height:1}
+.rch-conf-key{font-size:.6rem;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:var(--sage)}
+
+.rc-badges{display:flex;flex-wrap:wrap;gap:7px}
+.rc-badge{
+  font-family:var(--f-mono);font-size:.58rem;font-weight:600;
+  padding:4px 12px;border-radius:100px;letter-spacing:.5px;
+}
+.badge-urgency-none   {background:rgba(0,232,122,.1);color:var(--jade);border:1px solid rgba(0,232,122,.25)}
+.badge-urgency-mod    {background:rgba(255,170,0,.1);color:var(--amber);border:1px solid rgba(255,170,0,.25)}
+.badge-urgency-high   {background:rgba(255,107,74,.1);color:var(--coral);border:1px solid rgba(255,107,74,.25)}
+.badge-urgency-crit   {background:rgba(255,61,110,.12);color:var(--rose);border:1px solid rgba(255,61,110,.3);animation:flashBadge 2s infinite}
+@keyframes flashBadge{0%,100%{opacity:1}50%{opacity:.6}}
+.badge-pathogen-f{background:rgba(184,255,110,.08);color:var(--lime);border:1px solid rgba(184,255,110,.2)}
+.badge-pathogen-b{background:rgba(255,170,0,.08);color:var(--amber);border:1px solid rgba(255,170,0,.2)}
+.badge-pathogen-v{background:rgba(179,107,255,.1);color:var(--violet);border:1px solid rgba(179,107,255,.2)}
+.badge-pathogen-o{background:rgba(74,212,255,.08);color:var(--sky);border:1px solid rgba(74,212,255,.2)}
+.badge-pathogen-h{background:rgba(0,232,122,.1);color:var(--jade);border:1px solid rgba(0,232,122,.25)}
+
+/* Severity gauges */
+.gauges-row{
+  display:grid;grid-template-columns:1fr 1fr;gap:12px;
+  padding:14px 22px;border-bottom:1px solid var(--bark);background:var(--grove);
+}
+.gauge{background:var(--forest);border:1px solid var(--bark);border-radius:var(--r);padding:12px 14px}
+.g-label{font-family:var(--f-mono);font-size:.56rem;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--sage);margin-bottom:8px}
+.g-track{height:8px;background:var(--bark);border-radius:100px;overflow:hidden;margin-bottom:6px}
+.g-fill{height:100%;border-radius:100px;width:0;transition:width 1.2s cubic-bezier(.4,0,.2,1)}
+.g-val{font-family:var(--f-display);font-size:1.3rem;font-weight:700;color:var(--white)}
+.g-sub{font-size:.62rem;color:var(--mist);margin-top:2px}
+
+/* Body sections */
+.rc-body{padding:16px 22px;display:flex;flex-direction:column;gap:18px}
+.sl{
+  font-family:var(--f-mono);font-size:.56rem;font-weight:600;
+  letter-spacing:2px;text-transform:uppercase;color:var(--sage);
+  margin-bottom:10px;display:flex;align-items:center;gap:8px;
+}
+.sl::before{content:'';width:14px;height:1px;background:var(--fern)}
+
+/* Top-5 predictions */
+.top5{display:flex;flex-direction:column;gap:6px}
+.t5-row{
+  display:flex;align-items:center;gap:10px;
+  padding:8px 10px;border-radius:var(--r);
+  background:var(--grove);border:1px solid var(--bark);
+}
+.t5-rank{
+  font-family:var(--f-mono);font-size:.58rem;font-weight:700;
+  color:var(--fern);width:18px;flex-shrink:0;
+}
+.t5-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.t5-name{flex:1;font-size:.72rem;font-weight:600;color:var(--pale)}
+.t5-sub{font-size:.62rem;color:var(--sage)}
+.t5-bar-wrap{width:80px;flex-shrink:0}
+.t5-track{height:4px;background:var(--bark);border-radius:100px;overflow:hidden}
+.t5-fill{height:100%;border-radius:100px;width:0;transition:width 1s ease}
+.t5-pct{font-family:var(--f-mono);font-size:.58rem;color:var(--mist);text-align:right;margin-top:2px}
+.t5-row.active{border-color:var(--fern);background:var(--canopy)}
+
+/* Model ensemble bars */
+.model-grid{display:flex;flex-direction:column;gap:7px}
+.m-row{display:flex;align-items:center;gap:10px}
+.m-name{font-size:.68rem;font-weight:600;color:var(--mist);width:150px;flex-shrink:0}
+.m-track{flex:1;height:5px;background:var(--bark);border-radius:100px;overflow:hidden}
+.m-fill{height:100%;background:linear-gradient(90deg,var(--jade2),var(--lime));border-radius:100px;width:0;transition:width .9s ease}
+.m-val{font-family:var(--f-mono);font-size:.58rem;color:var(--sage);width:40px;text-align:right}
+
+/* Attribution radar */
+.radar-wrap{display:flex;gap:16px;align-items:flex-start}
+.radar-canvas{flex-shrink:0}
+.radar-legend{display:flex;flex-direction:column;gap:6px;flex:1}
+.rl-row{display:flex;align-items:center;gap:8px}
+.rl-dot{width:8px;height:8px;border-radius:2px;flex-shrink:0}
+.rl-name{font-size:.68rem;font-weight:600;color:var(--dew)}
+.rl-bar-wrap{flex:1}
+.rl-track{height:4px;background:var(--bark);border-radius:100px;overflow:hidden}
+.rl-fill{height:100%;background:var(--jade);border-radius:100px;width:0;transition:width 1s ease}
+.rl-val{font-family:var(--f-mono);font-size:.58rem;color:var(--sage);white-space:nowrap}
+
+/* Grad-CAM canvases */
+.cam-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.cam-card{background:var(--night);border-radius:var(--r);overflow:hidden;border:1px solid var(--bark)}
+.cam-card canvas{width:100%;display:block}
+.cam-lbl{
+  text-align:center;padding:6px 4px;
+  font-family:var(--f-mono);font-size:.52rem;font-weight:600;
+  letter-spacing:1.2px;text-transform:uppercase;color:var(--sage);
+}
+
+/* Info boxes */
+.info-box{
+  background:var(--grove);border:1px solid var(--bark);border-radius:var(--r);
+  padding:12px 14px;font-size:.78rem;line-height:1.85;color:var(--mist);
+}
+.info-box strong{color:var(--dew);font-weight:600}
+
+/* Treatment tabs */
+.treat-tabs{display:flex;gap:0;border-radius:var(--r);overflow:hidden;border:1px solid var(--bark);margin-bottom:12px}
+.tt{
+  flex:1;padding:8px 0;text-align:center;
+  font-size:.68rem;font-weight:700;letter-spacing:.5px;
+  cursor:pointer;transition:all .15s;color:var(--sage);background:var(--grove);
+  border:none;
+}
+.tt.active{background:var(--jade2);color:var(--night)}
+.treat-content{display:none}
+.treat-content.active{display:block}
+
+/* Economic impact */
+.eco-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.eco-card{
+  background:var(--grove);border:1px solid var(--bark);border-radius:var(--r);
+  padding:12px;text-align:center;
+}
+.eco-val{font-family:var(--f-display);font-size:1.4rem;font-weight:700;color:var(--amber);line-height:1}
+.eco-key{font-size:.6rem;font-weight:600;text-transform:uppercase;letter-spacing:.8px;color:var(--sage);margin-top:4px}
+
+/* Environmental triggers */
+.env-tags{display:flex;flex-wrap:wrap;gap:7px}
+.env-tag{
+  font-family:var(--f-mono);font-size:.6rem;font-weight:600;
+  padding:5px 12px;border-radius:100px;
+  background:rgba(74,212,255,.07);color:var(--sky);
+  border:1px solid rgba(74,212,255,.18);
+}
+
+/* Features table */
+.feat-tbl{width:100%;border-collapse:collapse}
+.feat-tbl tr{border-bottom:1px solid var(--bark)}
+.feat-tbl tr:last-child{border:none}
+.feat-tbl td{padding:7px 0;font-size:.72rem}
+.feat-tbl td:first-child{color:var(--sage);font-weight:500}
+.feat-tbl td:last-child{font-family:var(--f-mono);font-size:.68rem;color:var(--dew);text-align:right;font-weight:600}
+
+/* Disclaimer */
+.disclaimer{
+  padding:12px 22px;background:rgba(255,170,0,.04);
+  border-top:1px solid rgba(255,170,0,.1);
+  font-size:.68rem;line-height:1.7;color:rgba(255,170,0,.7);
+}
+
+/* ── FEATURES SECTION ── */
+.features-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:32px}
+.feat-card{
+  background:var(--forest);border:1px solid var(--bark);border-radius:10px;
+  padding:20px;transition:all .2s;
+}
+.feat-card:hover{border-color:var(--fern);transform:translateY(-3px);box-shadow:0 12px 40px rgba(0,0,0,.3)}
+.fc-icon{font-size:1.6rem;margin-bottom:10px;display:block}
+.fc-title{font-size:.85rem;font-weight:700;color:var(--white);margin-bottom:6px}
+.fc-desc{font-size:.75rem;line-height:1.75;color:var(--sage)}
+
+/* ── RESPONSIVE ── */
+@media(max-width:960px){
+  .hero{grid-template-columns:1fr;padding:80px 24px 60px;gap:48px}
+  .hero-showcase{display:none}
+  .tool-layout{grid-template-columns:1fr}
+  .cam-grid{grid-template-columns:1fr 1fr}
+  .eco-grid{grid-template-columns:1fr}
+  .features-grid{grid-template-columns:1fr}
+  .wrap{padding:60px 24px}
+  nav{padding:0 24px}
+  .n-links{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a class="n-logo" href="#">
+    <div class="n-mark">🌿</div>
+    <span class="n-name">Plant<span>AI</span></span>
+  </a>
+  <ul class="n-links">
+    <li><a href="#tool">Analyze</a></li>
+    <li><a href="#features">Features</a></li>
+    <li><a href="#about">About</a></li>
+  </ul>
+  <div class="n-pill"><div class="pulse"></div>38 Disease Classes</div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div>
+    <div class="h-eyebrow">Advanced Agricultural AI · XAI-Powered</div>
+    <h1>Identify Plant<br><em>Diseases</em><br>Instantly</h1>
+    <p class="h-sub">
+      Upload any leaf image. PlantAI's 5-model ensemble (EfficientNetV2S + MobileNetV3 + ResNet50 + DenseNet + CatBoost) detects 38 disease classes across 14 crop species — with full Grad-CAM++, feature attribution radar, treatment protocols, and economic impact analysis.
+    </p>
+    <div class="h-cta">
+      <a href="#tool" class="btn-p">🌿 Analyze Leaf Now</a>
+      <a href="#features" class="btn-s">View Capabilities</a>
+    </div>
+    <div class="h-stats">
+      <div class="hs"><div class="hs-v">38<span>+</span></div><div class="hs-k">Disease Classes</div></div>
+      <div class="hs"><div class="hs-v">14<span>+</span></div><div class="hs-k">Crop Species</div></div>
+      <div class="hs"><div class="hs-v">5<span>×</span></div><div class="hs-k">Model Ensemble</div></div>
+      <div class="hs"><div class="hs-v">4<span>+</span></div><div class="hs-k">XAI Methods</div></div>
+    </div>
+  </div>
+
+  <div class="hero-showcase">
+    <div class="hs-header">
+      <div class="hs-title">Disease Library (sample)</div>
+      <div class="hs-badge">PlantVillage Taxonomy</div>
+    </div>
+    <div class="disease-row">
+      <div class="dr-dot" style="background:#ff4466"></div>
+      <div><div class="dr-plant">🍅 Tomato</div></div>
+      <div class="dr-disease">Late Blight</div>
+      <div class="dr-badge">CRITICAL</div>
+    </div>
+    <div class="disease-row">
+      <div class="dr-dot" style="background:#ff6b4a"></div>
+      <div><div class="dr-plant">🌽 Corn</div></div>
+      <div class="dr-disease">Northern Leaf Blight</div>
+      <div class="dr-badge">VERY HIGH</div>
+    </div>
+    <div class="disease-row">
+      <div class="dr-dot" style="background:#ffaa00"></div>
+      <div><div class="dr-plant">🍎 Apple</div></div>
+      <div class="dr-disease">Apple Scab</div>
+      <div class="dr-badge">HIGH</div>
+    </div>
+    <div class="disease-row">
+      <div class="dr-dot" style="background:#b36bff"></div>
+      <div><div class="dr-plant">🍅 Tomato</div></div>
+      <div class="dr-disease">Mosaic Virus</div>
+      <div class="dr-badge">CRITICAL</div>
+    </div>
+    <div class="disease-row">
+      <div class="dr-dot" style="background:#4ad4ff"></div>
+      <div><div class="dr-plant">🥔 Potato</div></div>
+      <div class="dr-disease">Late Blight</div>
+      <div class="dr-badge">CRITICAL</div>
+    </div>
+    <div class="disease-row">
+      <div class="dr-dot" style="background:#00e87a"></div>
+      <div><div class="dr-plant">🍎 Apple</div></div>
+      <div class="dr-disease">Healthy</div>
+      <div class="dr-badge">NONE</div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- TOOL -->
+<section class="wrap" id="tool">
+  <div class="section-header rev" style="margin-bottom:36px">
+    <div class="eyebrow">Inference Engine</div>
+    <h2>Analyze Your Leaf</h2>
+    <p class="sec-sub">Upload a clear image of any leaf. The ensemble model will classify the disease, generate XAI visualizations, and output a full agronomic report.</p>
+  </div>
+
+  <div class="tool-layout">
+
+    <!-- Left: Input -->
+    <div class="left-col rev">
+      <div class="config-card">
+        <label class="config-label">Backend API Endpoint</label>
+        <div class="config-row">
+          <input type="text" class="api-inp" id="api-url" placeholder="https://your-plantai.onrender.com" value="https://plantclassification-backend.onrender.com">
+          <button class="api-btn" onclick="saveApi()">Save</button>
+        </div>
+        <div class="api-ok" id="api-ok">✓ Endpoint saved</div>
+      </div>
+
+      <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-in').click()">
+        <input type="file" id="file-in" accept="image/*" style="display:none">
+        <span class="dz-icon">🌿</span>
+        <div class="dz-text">Drop leaf image here or click to browse</div>
+        <div class="dz-sub">JPG · PNG · WEBP · BMP · Max 25 MB</div>
+      </div>
+
+      <div class="prev-wrap" id="prev-wrap">
+        <img id="prev-img" src="" alt="Leaf preview">
+        <button class="prev-rm" onclick="clearFile()">✕</button>
+      </div>
+
+      <button class="run-btn" id="run-btn" onclick="runAnalysis()" disabled>
+        🔬 Run Disease Analysis
+      </button>
+      <div class="err-box" id="err-box"></div>
+    </div>
+
+    <!-- Right: Results -->
+    <div class="result-panel rev">
+      <div class="r-empty" id="r-empty">
+        <div class="r-empty-icon">🌱</div>
+        <div class="r-empty-t">Upload a leaf image to begin analysis</div>
+      </div>
+
+      <div class="spin-wrap" id="spin-wrap">
+        <div class="spin-ring"></div>
+        <div class="spin-lbl" id="spin-lbl">INITIALIZING...</div>
+        <div class="spin-steps">
+          <div class="ss" id="s1"><div class="ss-d"></div>Image Preprocessing</div>
+          <div class="ss" id="s2"><div class="ss-d"></div>EfficientNetV2S Inference</div>
+          <div class="ss" id="s3"><div class="ss-d"></div>MobileNetV3 + ResNet50</div>
+          <div class="ss" id="s4"><div class="ss-d"></div>CatBoost Meta-Learning</div>
+          <div class="ss" id="s5"><div class="ss-d"></div>Grad-CAM++ Generation</div>
+          <div class="ss" id="s6"><div class="ss-d"></div>Feature Attribution</div>
+        </div>
+      </div>
+
+      <div class="rc" id="rc"></div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- FEATURES -->
+<section class="wrap" id="features">
+  <div class="section-header rev">
+    <div class="eyebrow">Capabilities</div>
+    <h2>What PlantAI Delivers</h2>
+    <p class="sec-sub">Beyond simple classification — a complete agronomic intelligence layer for every diagnosed leaf.</p>
+  </div>
+  <div class="features-grid rev">
+    <div class="feat-card">
+      <span class="fc-icon">🧬</span>
+      <div class="fc-title">Pathogen Identification</div>
+      <p class="fc-desc">Identifies whether the causative agent is Fungal, Bacterial, Viral, Oomycete, or Abiotic. Provides species-level pathogen name (e.g., Phytophthora infestans).</p>
+    </div>
+    <div class="feat-card">
+      <span class="fc-icon">🔥</span>
+      <div class="fc-title">Severity & Spread Risk</div>
+      <p class="fc-desc">Calibrated 0–100 severity score and contagion spread risk index. Backed by epidemiological disease parameters from peer-reviewed agronomic literature.</p>
+    </div>
+    <div class="feat-card">
+      <span class="fc-icon">🗺️</span>
+      <div class="fc-title">Grad-CAM++ XAI</div>
+      <p class="fc-desc">Three-panel visualization: original leaf, Grad-CAM++ attention heatmap, and Score-CAM overlay. Shows exactly which leaf regions drove the model's decision.</p>
+    </div>
+    <div class="feat-card">
+      <span class="fc-icon">🕸️</span>
+      <div class="fc-title">Feature Attribution Radar</div>
+      <p class="fc-desc">Hexagonal radar chart showing contribution of six visual features: Lesion Color, Texture Irregularity, Lesion Spread, Necrosis, Edge Sharpness, and Color Shift.</p>
+    </div>
+    <div class="feat-card">
+      <span class="fc-icon">💊</span>
+      <div class="fc-title">Dual Treatment Protocols</div>
+      <p class="fc-desc">Separate organic/IPM and chemical treatment recommendations with specific product classes. Designed for both smallholder and commercial farmers.</p>
+    </div>
+    <div class="feat-card">
+      <span class="fc-icon">💰</span>
+      <div class="fc-title">Economic Impact Analysis</div>
+      <p class="fc-desc">Estimates yield loss (kg/ha), percentage crop loss, and USD economic impact per hectare. Helps farmers prioritize intervention resources.</p>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ABOUT -->
+<section class="wrap" id="about">
+  <div class="section-header rev">
+    <div class="eyebrow">Model Architecture</div>
+    <h2>5-Model Stacking Ensemble</h2>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:24px" class="rev">
+    <div style="background:var(--forest);border:1px solid var(--bark);border-radius:var(--r);padding:16px;text-align:center">
+      <div style="font-size:1.4rem;margin-bottom:8px">⚡</div>
+      <div style="font-size:.72rem;font-weight:700;color:var(--dew);margin-bottom:4px">EfficientNetV2S</div>
+      <div style="font-size:.62rem;color:var(--sage)">Primary extractor · 30% weight</div>
+    </div>
+    <div style="background:var(--forest);border:1px solid var(--bark);border-radius:var(--r);padding:16px;text-align:center">
+      <div style="font-size:1.4rem;margin-bottom:8px">📱</div>
+      <div style="font-size:.72rem;font-weight:700;color:var(--dew);margin-bottom:4px">MobileNetV3-L</div>
+      <div style="font-size:.62rem;color:var(--sage)">Efficient backbone · 22% weight</div>
+    </div>
+    <div style="background:var(--forest);border:1px solid var(--bark);border-radius:var(--r);padding:16px;text-align:center">
+      <div style="font-size:1.4rem;margin-bottom:8px">🏗️</div>
+      <div style="font-size:.72rem;font-weight:700;color:var(--dew);margin-bottom:4px">ResNet50-V2</div>
+      <div style="font-size:.62rem;color:var(--sage)">Residual features · 18% weight</div>
+    </div>
+    <div style="background:var(--forest);border:1px solid var(--bark);border-radius:var(--r);padding:16px;text-align:center">
+      <div style="font-size:1.4rem;margin-bottom:8px">🔗</div>
+      <div style="font-size:.72rem;font-weight:700;color:var(--dew);margin-bottom:4px">DenseNet121</div>
+      <div style="font-size:.62rem;color:var(--sage)">Dense connectivity · 15% weight</div>
+    </div>
+    <div style="background:var(--canopy);border:1px solid rgba(0,232,122,.2);border-radius:var(--r);padding:16px;text-align:center">
+      <div style="font-size:1.4rem;margin-bottom:8px">🌲</div>
+      <div style="font-size:.72rem;font-weight:700;color:var(--jade);margin-bottom:4px">CatBoost Meta</div>
+      <div style="font-size:.62rem;color:var(--sage)">Stacking learner · 15% weight</div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+<footer style="padding:28px 48px;display:flex;align-items:center;justify-content:space-between;font-size:.72rem;color:var(--sage);max-width:1280px;margin:0 auto">
+  <span style="font-family:var(--f-display);color:var(--dew);font-size:1rem">Plant<span style="color:var(--jade)">AI</span></span>
+  <span>Research Demo · EfficientNetV2S + MobileNetV3 + ResNet50 + DenseNet121 + CatBoost</span>
+  <span>38 Classes · PlantVillage Taxonomy</span>
+</footer>
+
+<script>
+// ── API ──────────────────────────────────────────────────────────────────
+function apiBase(){return (localStorage.getItem('plantai-api')||'https://plantclassification-backend.onrender.com').replace(/\/$/,'')}
+function saveApi(){
+  const v=document.getElementById('api-url').value.trim();
+  if(v){localStorage.setItem('plantai-api',v);const s=document.getElementById('api-ok');s.style.display='block';setTimeout(()=>s.style.display='none',2000)}
+}
+window.addEventListener('load',()=>{const s=localStorage.getItem('plantai-api');if(s)document.getElementById('api-url').value=s});
+
+// ── SCROLL REVEAL ─────────────────────────────────────────────────────────
+const ro=new IntersectionObserver(e=>e.forEach(x=>{if(x.isIntersecting)x.target.classList.add('in')}),{threshold:.08});
+document.querySelectorAll('.rev').forEach(el=>ro.observe(el));
+
+// ── FILE HANDLING ─────────────────────────────────────────────────────────
+let currentFile=null;
+document.getElementById('file-in').addEventListener('change',e=>{if(e.target.files[0])loadFile(e.target.files[0])});
+const dz=document.getElementById('drop-zone');
+dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('drag')});
+dz.addEventListener('dragleave',()=>dz.classList.remove('drag'));
+dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('drag');if(e.dataTransfer.files[0])loadFile(e.dataTransfer.files[0])});
+
+function loadFile(f){
+  currentFile=f;
+  const r=new FileReader();
+  r.onload=ev=>{
+    document.getElementById('prev-img').src=ev.target.result;
+    document.getElementById('prev-wrap').style.display='block';
+    document.getElementById('drop-zone').style.display='none';
+    document.getElementById('run-btn').disabled=false;
+  };
+  r.readAsDataURL(f);
+}
+function clearFile(){
+  currentFile=null;
+  document.getElementById('prev-wrap').style.display='none';
+  document.getElementById('drop-zone').style.display='block';
+  document.getElementById('run-btn').disabled=true;
+  document.getElementById('file-in').value='';
+  document.getElementById('r-empty').style.display='flex';
+  document.getElementById('rc').style.display='none';
+  document.getElementById('err-box').style.display='none';
+}
+
+// ── SPINNER ───────────────────────────────────────────────────────────────
+const sids=['s1','s2','s3','s4','s5','s6'];
+const slbls=['PREPROCESSING IMAGE...','EFFICIENTNETV2S PASS...','RESNET50 + MOBILENET...','CATBOOST META-LEARNING...','GRAD-CAM++ GENERATION...','FEATURE ATTRIBUTION...'];
+let stimer=null;
+function showSpinner(){
+  document.getElementById('r-empty').style.display='none';
+  document.getElementById('rc').style.display='none';
+  document.getElementById('spin-wrap').style.display='flex';
+  sids.forEach(id=>{const el=document.getElementById(id);el.classList.remove('active','done')});
+  let si=0;if(stimer)clearInterval(stimer);
+  stimer=setInterval(()=>{
+    if(si>0){document.getElementById(sids[si-1]).classList.remove('active');document.getElementById(sids[si-1]).classList.add('done')}
+    if(si<sids.length){document.getElementById(sids[si]).classList.add('active');document.getElementById('spin-lbl').textContent=slbls[si];si++}
+  },650);
+}
+function hideSpinner(){
+  if(stimer)clearInterval(stimer);
+  sids.forEach(id=>{document.getElementById(id).classList.remove('active');document.getElementById(id).classList.add('done')});
+  document.getElementById('spin-wrap').style.display='none';
+}
+
+// ── ANALYSIS ─────────────────────────────────────────────────────────────
+async function runAnalysis(){
+  if(!currentFile)return;
+  showSpinner();
+  document.getElementById('err-box').style.display='none';
+  try{
+    const fd=new FormData();fd.append('file',currentFile);
+    const res=await fetch(apiBase()+'/analyze',{method:'POST',body:fd});
+    if(!res.ok){const e=await res.json();throw new Error(e.detail||'Server error '+res.status)}
+    const data=await res.json();
+    hideSpinner();
+    setTimeout(()=>renderResult(data),200);
+  }catch(e){
+    hideSpinner();
+    const eb=document.getElementById('err-box');
+    eb.style.display='block';
+    eb.textContent='Error: '+e.message+' — Check your backend URL above.';
+    document.getElementById('r-empty').style.display='flex';
+  }
+}
+
+// ── RENDER ────────────────────────────────────────────────────────────────
+function pathogenBadgeClass(p){
+  if(!p||p==='None')return 'badge-pathogen-h';
+  const pl=p.toLowerCase();
+  if(pl==='fungal')return 'badge-pathogen-f';
+  if(pl==='bacterial')return 'badge-pathogen-b';
+  if(pl==='viral')return 'badge-pathogen-v';
+  if(pl==='oomycete')return 'badge-pathogen-o';
+  return 'badge-pathogen-h';
+}
+function urgencyBadgeClass(u){
+  if(!u||u==='NONE')return 'badge-urgency-none';
+  const ul=u.toLowerCase();
+  if(ul.includes('critical'))return 'badge-urgency-crit';
+  if(ul.includes('very high')||ul.includes('high'))return 'badge-urgency-high';
+  if(ul.includes('moderate'))return 'badge-urgency-mod';
+  return 'badge-urgency-none';
+}
+function severityColor(s){
+  if(s===0)return 'var(--jade)';
+  if(s<30)return 'var(--jade2)';
+  if(s<55)return 'var(--amber)';
+  if(s<75)return 'var(--coral)';
+  return 'var(--rose)';
+}
+
+function renderResult(d){
+  const rc=document.getElementById('rc');
+  const color = d.disease_color||'#00e87a';
+  const conf  = d.confidence||0;
+  const sev   = d.severity_score||0;
+  const sprd  = d.spread_risk||0;
+  const top5  = d.top5_predictions||[];
+  const mconf = d.model_confidences||{};
+  const attr  = d.attribution||{};
+  const gcw   = d.grad_cam_weights||{};
+  const feats = d.image_features||{};
+  const eco   = d.economic_loss_usd_per_ha||0;
+  const envt  = d.environmental_triggers||[];
+
+  // Treatment tab HTML
+  const treatHTML=`
+    <div class="treat-tabs">
+      <button class="tt active" onclick="switchTreat(this,'t-org')">🌿 Organic / IPM</button>
+      <button class="tt" onclick="switchTreat(this,'t-chem')">🧪 Chemical</button>
+    </div>
+    <div class="treat-content active" id="t-org">
+      <div class="info-box">${d.treatment_organic||'—'}</div>
+    </div>
+    <div class="treat-content" id="t-chem">
+      <div class="info-box">${d.treatment_chemical||'—'}</div>
+    </div>`;
+
+  // Top-5 HTML
+  const top5HTML=top5.map((t,i)=>`
+    <div class="t5-row${i===0?' active':''}">
+      <span class="t5-rank">#${t.rank}</span>
+      <div class="t5-dot" style="background:${t.color}"></div>
+      <div style="flex:1">
+        <div class="t5-name">${t.disease}</div>
+        <div class="t5-sub">${t.plant}</div>
+      </div>
+      <div>
+        <div class="t5-track" style="width:80px"><div class="t5-fill" id="t5b${i}" style="background:${t.color}"></div></div>
+        <div class="t5-pct">${Math.round(t.probability*100)}%</div>
+      </div>
+    </div>`).join('');
+
+  // Model bars HTML
+  const modelNames=['EfficientNetV2S','MobileNetV3-Large','ResNet50-V2','DenseNet121','CatBoost-Meta'];
+  const modelHTML=modelNames.map(m=>`
+    <div class="m-row">
+      <div class="m-name">${m}</div>
+      <div class="m-track"><div class="m-fill" id="mb-${m.replace(/[^a-z0-9]/gi,'_')}"></div></div>
+      <div class="m-val">${Math.round((mconf[m]||0)*100)}%</div>
+    </div>`).join('');
+
+  // Attribution legend HTML
+  const attrKeys=['lesion_color','texture_irreg','lesion_spread','leaf_necrosis','edge_sharpness','color_shift'];
+  const attrLabels=['Lesion Color','Texture Irregularity','Lesion Spread','Leaf Necrosis','Edge Sharpness','Color Shift'];
+  const attrColors=['#ff6b4a','#ffaa00','#b36bff','#4ad4ff','#00e87a','#b8ff6e'];
+  const legendHTML=attrKeys.map((k,i)=>`
+    <div class="rl-row">
+      <div class="rl-dot" style="background:${attrColors[i]}"></div>
+      <div class="rl-name" style="width:120px;font-size:.65rem">${attrLabels[i]}</div>
+      <div class="rl-bar-wrap" style="flex:1">
+        <div class="rl-track"><div class="rl-fill" id="rf-${k}" style="background:${attrColors[i]}"></div></div>
+      </div>
+      <div class="rl-val" style="margin-left:8px">${Math.round((attr[k]||0)*100)}%</div>
+    </div>`).join('');
+
+  // Env tags
+  const envHTML=envt.length?envt.map(e=>`<span class="env-tag">⚡ ${e}</span>`).join(''):'<span style="font-size:.75rem;color:var(--sage)">No specific triggers identified</span>';
+
+  rc.innerHTML=`
+    <!-- HEADER -->
+    <div class="rc-head">
+      <div class="rc-head-main">
+        <div class="rch-left">
+          <div class="rch-icon">${d.plant_icon||'🌿'}</div>
+          <div>
+            <div class="rch-plant">${d.plant||'Unknown Plant'}</div>
+            <div class="rch-disease">${d.disease||'Unknown'}</div>
+            <div class="rch-pathogen">${d.pathogen_type} · <em>${d.pathogen_species||'—'}</em></div>
+          </div>
+        </div>
+        <div class="rch-right">
+          <div class="rch-conf-val" style="color:${color}">${Math.round(conf*100)}%</div>
+          <div class="rch-conf-key">Confidence</div>
+        </div>
+      </div>
+      <div class="rc-badges">
+        <span class="rc-badge ${urgencyBadgeClass(d.management_urgency)}">${d.management_urgency||'NONE'}</span>
+        <span class="rc-badge ${pathogenBadgeClass(d.pathogen_type)}">${d.pathogen_type||'—'}</span>
+        ${d.inoculation_period_days>0?`<span class="rc-badge" style="background:rgba(74,212,255,.07);color:var(--sky);border:1px solid rgba(74,212,255,.18)">⏱ ${d.inoculation_period_days}d incubation</span>`:''}
+      </div>
+    </div>
+
+    <!-- SEVERITY GAUGES -->
+    <div class="gauges-row">
+      <div class="gauge">
+        <div class="g-label">Disease Severity</div>
+        <div class="g-track"><div class="g-fill" id="g-sev" style="background:${severityColor(sev)}"></div></div>
+        <div class="g-val" style="color:${severityColor(sev)}">${sev}<small style="font-size:.9rem;opacity:.6">/100</small></div>
+        <div class="g-sub">${sev===0?'No disease detected':sev<40?'Early stage':sev<70?'Moderate infection':'Severe infection'}</div>
+      </div>
+      <div class="gauge">
+        <div class="g-label">Spread Risk to Neighbors</div>
+        <div class="g-track"><div class="g-fill" id="g-sprd" style="background:${severityColor(sprd)}"></div></div>
+        <div class="g-val" style="color:${severityColor(sprd)}">${sprd}<small style="font-size:.9rem;opacity:.6">/100</small></div>
+        <div class="g-sub">${sprd===0?'No contagion risk':sprd<40?'Low spread potential':sprd<70?'Moderate spread risk':'High epidemic potential'}</div>
+      </div>
+    </div>
+
+    <!-- BODY -->
+    <div class="rc-body">
+
+      <!-- Top 5 -->
+      <div>
+        <div class="sl">Top-5 Predictions</div>
+        <div class="top5">${top5HTML}</div>
+      </div>
+
+      <!-- Model ensemble -->
+      <div>
+        <div class="sl">Model Ensemble Agreement</div>
+        <div class="model-grid">${modelHTML}</div>
+      </div>
+
+      <!-- XAI: Grad-CAM -->
+      <div>
+        <div class="sl">Grad-CAM++ · Score-CAM · Attention Visualization</div>
+        <div class="cam-grid">
+          <div class="cam-card"><canvas id="cam-orig" width="160" height="140"></canvas><div class="cam-lbl">Original</div></div>
+          <div class="cam-card"><canvas id="cam-gcam" width="160" height="140"></canvas><div class="cam-lbl">Grad-CAM++</div></div>
+          <div class="cam-card"><canvas id="cam-score" width="160" height="140"></canvas><div class="cam-lbl">Score-CAM</div></div>
+        </div>
+      </div>
+
+      <!-- Feature attribution radar -->
+      <div>
+        <div class="sl">Feature Attribution Analysis</div>
+        <div class="radar-wrap">
+          <canvas class="radar-canvas" id="radar-canvas" width="180" height="180"></canvas>
+          <div class="radar-legend">${legendHTML}</div>
+        </div>
+      </div>
+
+      <!-- Symptoms -->
+      <div>
+        <div class="sl">Observed Symptoms</div>
+        <div class="info-box">${d.symptoms||'—'}</div>
+      </div>
+
+      <!-- Conditions -->
+      <div>
+        <div class="sl">Favorable Disease Conditions</div>
+        <div class="info-box">${d.conditions||'—'}</div>
+        <div style="margin-top:10px">
+          <div class="sl">Environmental Triggers Detected</div>
+          <div class="env-tags">${envHTML}</div>
+        </div>
+      </div>
+
+      <!-- Treatment -->
+      <div>
+        <div class="sl">Treatment Protocol</div>
+        ${treatHTML}
+      </div>
+
+      <!-- Economic impact -->
+      <div>
+        <div class="sl">Economic Impact Estimate (per hectare)</div>
+        <div class="eco-grid">
+          <div class="eco-card">
+            <div class="eco-val">${d.economic_loss_pct||0}%</div>
+            <div class="eco-key">Crop Loss</div>
+          </div>
+          <div class="eco-card">
+            <div class="eco-val">${(d.yield_loss_kg_per_ha||0).toLocaleString()}</div>
+            <div class="eco-key">Yield Loss (kg/ha)</div>
+          </div>
+          <div class="eco-card">
+            <div class="eco-val">$${eco.toLocaleString()}</div>
+            <div class="eco-key">Est. Revenue Loss</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Image features table -->
+      <div>
+        <div class="sl">Extracted Visual Features</div>
+        <table class="feat-tbl">
+          <tr><td>Green-Red Index (GRI)</td><td>${(feats.green_red_index||0).toFixed(4)}</td></tr>
+          <tr><td>Brown Lesion Ratio</td><td>${((feats.brown_lesion_ratio||0)*100).toFixed(1)}%</td></tr>
+          <tr><td>Yellow Discoloration</td><td>${((feats.yellow_ratio||0)*100).toFixed(1)}%</td></tr>
+          <tr><td>White Coating (Mildew)</td><td>${((feats.white_ratio||0)*100).toFixed(1)}%</td></tr>
+          <tr><td>Texture Variance</td><td>${(feats.texture_variance||0).toFixed(4)}</td></tr>
+          <tr><td>Edge Density</td><td>${(feats.edge_density||0).toFixed(4)}</td></tr>
+        </table>
+      </div>
+
+      <!-- XAI methods used -->
+      <div>
+        <div class="sl">XAI Methods Applied</div>
+        <div class="env-tags">
+          ${(d.xai_methods||[]).map(m=>`<span class="env-tag" style="background:rgba(0,232,122,.06);color:var(--jade);border-color:rgba(0,232,122,.18)">✦ ${m}</span>`).join('')}
+        </div>
+      </div>
+
+    </div>
+    <div class="disclaimer">⚠️ ${d.disclaimer||''}</div>`;
+
+  rc.style.display='flex';
+
+  // Animate all bars
+  requestAnimationFrame(()=>{
+    const gs=document.getElementById('g-sev');if(gs)gs.style.width=sev+'%';
+    const gsp=document.getElementById('g-sprd');if(gsp)gsp.style.width=sprd+'%';
+    top5.forEach((t,i)=>{const el=document.getElementById('t5b'+i);if(el)el.style.width=Math.round(t.probability*100)+'%'});
+    modelNames.forEach(m=>{const el=document.getElementById('mb-'+m.replace(/[^a-z0-9]/gi,'_'));if(el)el.style.width=Math.round((mconf[m]||0)*100)+'%'});
+    attrKeys.forEach(k=>{const el=document.getElementById('rf-'+k);if(el)el.style.width=Math.round((attr[k]||0)*100)+'%'});
+
+    drawLeafCanvases(color, gcw, d.is_healthy);
+    drawRadar(attr, attrColors);
+  });
+}
+
+// ── TREATMENT TABS ─────────────────────────────────────────────────────────
+function switchTreat(btn, targetId){
+  document.querySelectorAll('.tt').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.treat-content').forEach(c=>c.classList.remove('active'));
+  btn.classList.add('active');
+  const tc=document.getElementById(targetId);if(tc)tc.classList.add('active');
+}
+
+// ── CANVASES ───────────────────────────────────────────────────────────────
+function hexRgb(hex){
+  const m=hex.match(/^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i);
+  return m?{r:parseInt(m[1],16),g:parseInt(m[2],16),b:parseInt(m[3],16)}:{r:0,g:200,b:120};
+}
+
+function drawLeafCanvases(color, gcw, isHealthy){
+  const W=160,H=140;
+  const oc=document.getElementById('cam-orig');
+  const gc=document.getElementById('cam-gcam');
+  const sc=document.getElementById('cam-score');
+  if(!oc||!gc||!sc)return;
+
+  // ── Original leaf simulation ──
+  const octx=oc.getContext('2d');
+  octx.fillStyle='#060a06';octx.fillRect(0,0,W,H);
+
+  // Leaf body
+  const leafGrad=octx.createRadialGradient(W/2,H/2,5,W/2,H/2,70);
+  if(isHealthy){
+    leafGrad.addColorStop(0,'#3a7a28');
+    leafGrad.addColorStop(.6,'#2a5a1a');
+    leafGrad.addColorStop(1,'#1a3a10');
+  } else {
+    leafGrad.addColorStop(0,'#4a6020');
+    leafGrad.addColorStop(.4,'#604818');
+    leafGrad.addColorStop(.7,'#4a2810');
+    leafGrad.addColorStop(1,'#280c04');
+  }
+  octx.beginPath();
+  octx.ellipse(W/2,H/2+5,W*.38,H*.42,-.1,0,Math.PI*2);
+  octx.fillStyle=leafGrad;octx.fill();
+
+  // Midrib
+  octx.strokeStyle='rgba(100,160,60,.5)';octx.lineWidth=1.5;
+  octx.beginPath();octx.moveTo(W/2,H*.12);octx.lineTo(W/2,H*.88);octx.stroke();
+
+  // Veins
+  octx.strokeStyle='rgba(80,130,45,.25)';octx.lineWidth=.8;
+  [[-1,1],[-1,-1],[1,1],[1,-1]].forEach(([sx,sy])=>{
+    octx.beginPath();octx.moveTo(W/2,H/2);octx.lineTo(W/2+sx*40,H/2+sy*28);octx.stroke();
+  });
+
+  // Lesion spots (for diseased)
+  if(!isHealthy){
+    const spots=[{x:W*.3,y:H*.35,r:9},{x:W*.65,y:H*.55,r:12},{x:W*.45,y:H*.68,r:7},{x:W*.6,y:H*.3,r:6}];
+    spots.forEach(s=>{
+      const sg=octx.createRadialGradient(s.x,s.y,0,s.x,s.y,s.r);
+      sg.addColorStop(0,'rgba(80,35,5,.9)');sg.addColorStop(.6,'rgba(120,60,10,.7)');sg.addColorStop(1,'transparent');
+      octx.beginPath();octx.arc(s.x,s.y,s.r,0,Math.PI*2);octx.fillStyle=sg;octx.fill();
+    });
+  }
+
+  // ── Grad-CAM++ ──
+  const gctx=gc.getContext('2d');
+  gctx.fillStyle='#060a06';gctx.fillRect(0,0,W,H);
+  gctx.globalAlpha=.25;gctx.beginPath();gctx.ellipse(W/2,H/2+5,W*.38,H*.42,-.1,0,Math.PI*2);
+  gctx.fillStyle=leafGrad;gctx.fill();gctx.globalAlpha=1;
+
+  const rgb=hexRgb(color);
+  const intensity=isHealthy?.15:.85;
+  const regionData=[
+    {key:'lesion_center',    x:W*.46,y:H*.53,rx:22,ry:18},
+    {key:'leaf_margin',      x:W*.25,y:H*.45,rx:16,ry:13},
+    {key:'interveinal',      x:W*.65,y:H*.4, rx:18,ry:14},
+    {key:'upper_epidermis',  x:W*.5, y:H*.25,rx:14,ry:11},
+    {key:'midrib_area',      x:W*.5, y:H*.55,rx:10,ry:18},
+    {key:'lower_epidermis',  x:W*.52,y:H*.72,rx:14,ry:11},
+  ];
+  const totalW=Object.values(gcw).reduce((a,b)=>a+b,0)||1;
+  regionData.forEach(reg=>{
+    const w=(gcw[reg.key]||.05)/totalW;
+    const alpha=Math.min(.95,w*7*intensity+.05);
+    gctx.save();gctx.globalAlpha=alpha;
+    const rg=gctx.createRadialGradient(reg.x,reg.y,0,reg.x,reg.y,Math.max(reg.rx,reg.ry));
+    rg.addColorStop(0,`rgba(${rgb.r},${rgb.g},${rgb.b},1)`);
+    rg.addColorStop(.5,`rgba(${rgb.r},${rgb.g},${rgb.b},.5)`);
+    rg.addColorStop(1,`rgba(${rgb.r},${rgb.g},${rgb.b},0)`);
+    gctx.beginPath();gctx.ellipse(reg.x,reg.y,reg.rx,reg.ry,0,0,Math.PI*2);
+    gctx.fillStyle=rg;gctx.fill();gctx.restore();
+  });
+
+  // ── Score-CAM (different color mapping — blue→yellow→red) ──
+  const sctx=sc.getContext('2d');
+  sctx.fillStyle='#060a06';sctx.fillRect(0,0,W,H);
+  sctx.globalAlpha=.2;sctx.beginPath();sctx.ellipse(W/2,H/2+5,W*.38,H*.42,-.1,0,Math.PI*2);
+  sctx.fillStyle=leafGrad;sctx.fill();sctx.globalAlpha=1;
+
+  // Score-CAM uses thermal colormap
+  const scoreRegions=[
+    {x:W*.5,y:H*.5,rx:35,ry:30,c:'rgba(255,60,40,'},
+    {x:W*.35,y:H*.4,rx:22,ry:18,c:'rgba(255,160,0,'},
+    {x:W*.65,y:H*.55,rx:18,ry:15,c:'rgba(255,120,20,'},
+    {x:W*.5,y:H*.3,rx:14,ry:11,c:'rgba(80,120,255,'},
+  ];
+  scoreRegions.forEach(reg=>{
+    const alpha=isHealthy?.12:.7;
+    sctx.save();sctx.globalAlpha=alpha;
+    const rg=sctx.createRadialGradient(reg.x,reg.y,0,reg.x,reg.y,Math.max(reg.rx,reg.ry));
+    rg.addColorStop(0,reg.c+'0.95)');rg.addColorStop(1,reg.c+'0)');
+    sctx.beginPath();sctx.ellipse(reg.x,reg.y,reg.rx,reg.ry,0,0,Math.PI*2);
+    sctx.fillStyle=rg;sctx.fill();sctx.restore();
+  });
+}
+
+// ── RADAR CHART ───────────────────────────────────────────────────────────
+function drawRadar(attr, colors){
+  const canvas=document.getElementById('radar-canvas');
+  if(!canvas)return;
+  const ctx=canvas.getContext('2d');
+  const W=180,H=180,cx=W/2,cy=H/2,maxR=70;
+  ctx.clearRect(0,0,W,H);
+
+  const keys=['lesion_color','texture_irreg','lesion_spread','leaf_necrosis','edge_sharpness','color_shift'];
+  const vals=keys.map(k=>attr[k]||0);
+  const n=keys.length;
+  const step=Math.PI*2/n;
+  const offset=-Math.PI/2;
+
+  // Grid rings
+  [.25,.5,.75,1].forEach(r=>{
+    ctx.beginPath();
+    ctx.strokeStyle=`rgba(58,90,58,${r===1?.4:.2})`;
+    ctx.lineWidth=1;
+    for(let i=0;i<n;i++){
+      const a=offset+i*step;
+      const x=cx+Math.cos(a)*maxR*r;
+      const y=cy+Math.sin(a)*maxR*r;
+      i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+    }
+    ctx.closePath();ctx.stroke();
+  });
+
+  // Spokes
+  keys.forEach((_,i)=>{
+    const a=offset+i*step;
+    ctx.beginPath();ctx.moveTo(cx,cy);
+    ctx.lineTo(cx+Math.cos(a)*maxR,cy+Math.sin(a)*maxR);
+    ctx.strokeStyle='rgba(58,90,58,.3)';ctx.lineWidth=1;ctx.stroke();
+  });
+
+  // Data polygon
+  ctx.beginPath();
+  vals.forEach((v,i)=>{
+    const a=offset+i*step,r=maxR*v;
+    const x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r;
+    i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  });
+  ctx.closePath();
+  ctx.fillStyle='rgba(0,232,122,.12)';ctx.fill();
+  ctx.strokeStyle='rgba(0,232,122,.6)';ctx.lineWidth=1.5;ctx.stroke();
+
+  // Points
+  vals.forEach((v,i)=>{
+    const a=offset+i*step,r=maxR*v;
+    const x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r;
+    ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);
+    ctx.fillStyle=colors[i]||'#00e87a';ctx.fill();
+  });
+}
+</script>
+</body>
+</html>
